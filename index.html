@@ -183,6 +183,7 @@ body:not(.owner) .card:not(.saga):hover{transform:none;box-shadow:5px 5px 0 var(
 
 <main class="band">
   <div class="wrap">
+    <p class="note" id="authmsg" role="status" style="font-weight:700"></p>
     <div id="grid" class="grid"><p>Cargando tu biblioteca…</p></div>
     <p class="note" id="mode"><span id="modetxt"></span> <button class="ghost" id="imp">Importar colección</button><input type="file" id="impf" accept=".json,application/json" hidden></p>
   </div>
@@ -669,29 +670,36 @@ function watchPublic(){
   },()=>{clearTimeout(t);showStatic()});
   unsubP=()=>{clearTimeout(t);stop();unsubP=null};
 }
-function watchOwner(){
-  unsubO=F.onSnapshot(F.collection(db,'items'),s=>{
+const say=t=>{$('authmsg').textContent=t};
+function watchOwner(u){
+  const who=u.email||'tu cuenta';
+  $('login').textContent='Salir';say('Sesión iniciada como '+who+'. Abriendo tu biblioteca…');
+  const t=setTimeout(()=>say('Sesión iniciada como '+who+', pero la base de datos no responde. Comprueba que creaste «Firestore Database» en Firebase.'),10000);
+  const stop=F.onSnapshot(F.collection(db,'items'),s=>{
     if(s.empty&&s.metadata.fromCache)return;
+    clearTimeout(t);
     if(unsubP)unsubP();
     src='owner';mode='online';setOwner(true);items=docs(s);
-    note(items.length?'Has entrado como propietario: los cambios se guardan solos.':'Tu base de datos está vacía: pulsa «Importar colección».');
+    say(items.length?'':'Tu base de datos está vacía: pulsa «Importar colección», al final de la página.');
+    note('Has entrado como propietario: los cambios se guardan solos.');
     render();
   },e=>{
-    unsubO=null;
-    toast(e&&e.code==='permission-denied'?'Esta cuenta no puede editar la biblioteca.':'No se pudo abrir tu biblioteca. Revisa la base de datos.');
-    AU.signOut(auth);
+    clearTimeout(t);
+    say(e&&e.code==='permission-denied'?'La cuenta '+who+' no tiene permiso para editar. Revisa que ese correo sea el de las reglas de Firestore y que hayas tocado «Publicar».':'No se pudo abrir tu biblioteca ('+((e&&e.code)||'error')+').');
   });
+  unsubO=()=>{clearTimeout(t);stop()};
 }
 function leaveOwner(){
   if(unsubO){unsubO();unsubO=null}
-  if(!owner)return;
+  say('');
+  if(!owner){setOwner(false);return}
   setOwner(false);items=[];for(const d of [dlg,sdlg])if(d.open)d.close();
   if(unsubP)unsubP();watchPublic();
 }
 Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(FB+f))).then(([app,au,fs])=>{
   const a=app.initializeApp(CFG);F=fs;AU=au;db=fs.getFirestore(a);auth=au.getAuth(a);
   watchPublic();
-  au.onAuthStateChanged(auth,u=>{if(!u)return leaveOwner();if(!unsubO)watchOwner()});
+  au.onAuthStateChanged(auth,u=>{if(!u)return leaveOwner();if(!unsubO)watchOwner(u)});
 }).catch(()=>showStatic());
 
 $('login').onclick=()=>{
