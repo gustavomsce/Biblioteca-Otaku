@@ -626,7 +626,7 @@ fetch('reqs.json').then(r=>r.ok?r.json():{}).then(j=>{
 /* ---------- almacenamiento: Firebase (espectador y propietario) ---------- */
 const FB='https://www.gstatic.com/firebasejs/13.5.0/';
 const CFG={apiKey:"AIzaSyAQ2OuJjfhw6OQ5P87qQ1WpjRkI6AfSiGg",authDomain:"biblioteca-otaku-16e2a.firebaseapp.com",projectId:"biblioteca-otaku-16e2a",storageBucket:"biblioteca-otaku-16e2a.firebasestorage.app",messagingSenderId:"568069244496",appId:"1:568069244496:web:9d3888282179b6f9867355"};
-let owner=false,F=null,AU=null,auth=null,src='wait',unsubP=null,unsubO=null,staticRun=0;
+let owner=false,F=null,AU=null,auth=null,src='wait',importing=false,unsubP=null,unsubO=null,staticRun=0;
 const note=t=>{$('modetxt').textContent=t};
 const setOwner=v=>{owner=v;document.body.classList.toggle('owner',v);$('login').textContent=v?'Salir':'Entrar con Google'};
 const PUB=['title','type','status','genres','where','prog','total','added','upd','cover','rate','fav','saga','ord','req','nosaga'];
@@ -680,7 +680,7 @@ function watchOwner(u){
     clearTimeout(t);
     if(unsubP)unsubP();
     src='owner';mode='online';setOwner(true);items=docs(s);
-    say(items.length?'':'Tu base de datos está vacía: pulsa «Importar colección», al final de la página.');
+    if(!importing)say(items.length?'':'Tu base de datos está vacía: pulsa «Importar colección», al final de la página.');
     note('Has entrado como propietario: los cambios se guardan solos.');
     render();
   },e=>{
@@ -715,21 +715,30 @@ $('login').onclick=()=>{
 };
 $('imp').onclick=()=>$('impf').click();
 $('impf').onchange=async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file||!owner)return;
-  let list;try{list=JSON.parse(await file.text()).items;if(!Array.isArray(list))throw 0}catch(x){return toast('Ese archivo no es una colección.')}
+  const file=e.target.files[0];e.target.value='';$('authmsg').scrollIntoView({block:'center'});if(!file||!owner||importing)return;
+  let list;try{list=JSON.parse(await file.text()).items;if(!Array.isArray(list))throw 0}catch(x){return say('Ese archivo no es una colección.')}
   const have=new Set(items.map(i=>i.id)),todo=list.filter(i=>i&&i.id&&i.title&&!have.has(i.id));
-  if(!todo.length)return toast('No hay obras nuevas en ese archivo.');
-  $('imp').disabled=true;
+  if(!todo.length)return say('No falta ninguna obra de ese archivo.');
+  importing=true;$('imp').disabled=true;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  let done=0,slow;
+  const progress=()=>say('Importando: '+done+' de '+todo.length+'. No cierres ni cambies de app.');
   try{
-    let b=F.writeBatch(db),n=0,size=0,done=0;
-    for(const it of todo){
-      write(b,it);n++;size+=JSON.stringify(it).length*2;
-      if(n>=100||size>3e6){await b.commit();done+=n;note(`Importando… ${done} de ${todo.length}`);b=F.writeBatch(db);n=0;size=0}
+    while(done<todo.length){
+      const part=todo.slice(done,done+10);progress();
+      for(let n=1;;n++){
+        try{
+          const b=F.writeBatch(db);part.forEach(it=>write(b,it));
+          slow=setTimeout(()=>say('Importando: '+done+' de '+todo.length+'. La conexión va lenta; si tienes una VPN activa, desactívala.'),20000);
+          await b.commit();clearTimeout(slow);break;
+        }catch(x){clearTimeout(slow);if(n>=3)throw x;await wait(2000*n)}
+      }
+      done+=part.length;
     }
-    if(n)await b.commit();
-    note('Importación terminada.');toast(`${todo.length} obras importadas.`);
-  }catch(x){toast('La importación se cortó. Vuelve a pulsar «Importar colección».')}
-  $('imp').disabled=false;
+    say('Importación terminada: '+done+' obras añadidas.');
+  }catch(x){say('La importación se paró en '+done+' de '+todo.length+' ('+((x&&x.code)||(x&&x.message)||'error')+'). Toca «Importar colección» otra vez para seguir.')}
+  importing=false;$('imp').disabled=false;
+  $('authmsg').scrollIntoView({block:'center'});
 };
 
 /* ---------- formulario ---------- */
