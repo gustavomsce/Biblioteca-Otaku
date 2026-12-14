@@ -309,10 +309,10 @@ const saveUi=()=>{try{localStorage.setItem('biblio-ui',JSON.stringify({tab,so:$(
 const reqOf=it=>it&&it.type==='juego'?(+it.req||reqMap.get(norm(it.title))||0):0;
 const emuOf=it=>it&&it.type==='juego'&&reqEmu.has(norm(it.title));
 /* ---------- precios de Steam según la región de quien abre la página ---------- */
-const CCN={es:'España',mx:'México',ar:'Argentina',cl:'Chile',co:'Colombia',pe:'Perú',us:'EE. UU.'};
+const CCN={es:'zona euro',mx:'México',ar:'Argentina',cl:'Chile',co:'Colombia',pe:'Perú',us:'EE. UU.'};
 const REG=(()=>{
   const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
-  const T={'Europe/Madrid':'es','Atlantic/Canary':'es','Africa/Ceuta':'es','America/Santiago':'cl','America/Punta_Arenas':'cl','America/Bogota':'co','America/Lima':'pe'};
+  const T={'Europe/Madrid':'es','Europe/Rome':'es','Atlantic/Canary':'es','Africa/Ceuta':'es','America/Santiago':'cl','America/Punta_Arenas':'cl','America/Bogota':'co','America/Lima':'pe'};
   if(T[tz])return T[tz];
   if(/^America\/Argentina\//.test(tz)||tz==='America/Buenos_Aires')return 'ar';
   if(/^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Hermosillo|Mazatlan|Tijuana|Matamoros|Ojinaga|Bahia_Banderas)$/.test(tz))return 'mx';
@@ -454,7 +454,7 @@ function itemCard(it){
   const pr=it.type==='juego'?`${+it.prog||0} %`:(it.status==='comp'&&+it.total?`${+it.total} ${it.type==='manga'?'capítulos':'episodios'}`:`${t.u} ${+it.prog||0}${+it.total?' / '+(+it.total):''}`);
   return `<article class="card" tabindex="0" data-id="${esc(it.id)}">${coverHtml(it.cover,it.title)}<span class="tag">${t.n}</span>${it.fav?'<span class="fav" aria-label="Favorito">★</span>':''}</div>
   <div class="body"><h3>${esc(it.title)}</h3>
-  <div class="meta"><span class="st" style="--c:${SC[it.status]||'#ccc'}">${SN[it.status]||'—'}</span>${reqChip(it)}${(p=>p?`<span class="pr" title="Precio en Steam ${esc(CCN[REG])}, ${esc(fmtDate(PR.date))}">${esc(priceShort(p))}</span>`:'')(it.status==='comp'?null:priceOf(it))}${+it.rate?`<span>★ ${+it.rate}/10</span>`:''}</div>
+  <div class="meta"><span class="st" style="--c:${SC[it.status]||'#ccc'}">${SN[it.status]||'—'}</span>${reqChip(it)}${(p=>p?`<span class="pr" title="Precio en Steam ${esc(CCN[REG])}, ${esc(fmtDate(PR.date))}">${esc(priceShort(p))}</span>`:'')(priceOf(it))}${+it.rate?`<span>★ ${+it.rate}/10</span>`:''}</div>
   <div class="prog" aria-label="Progreso ${Math.round(p)}%"><i style="width:${p}%"></i></div>
   <div class="row"><span>${pr}</span>${it.status!=='comp'?`<button class="inc" data-act="inc" aria-label="Sumar progreso a ${esc(it.title)}">+1</button>`:''}</div></div></article>`;
 }
