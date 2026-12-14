@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi biblioteca otaku</title>
+<meta name="claude:search" content="Escaparate de solo lectura de una colección de animes y videojuegos, con portadas, estado, progreso y sagas, que se puede buscar y filtrar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#16120e);--ink:light-dark(#16120e,#f3ece0);--card:light-dark(#fff,#221c16);--mut:light-dark(#5e554b,#b8ad9f);--red:light-dark(#e0342a,#c92d24);--yel:#ffcf3a;--dot:light-dark(#16120e22,#f3ece01c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;min-height:100%}
+h1,h2,.disp{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:#fff;padding-block:clamp(24px,4vw,48px) 0;position:relative;border-bottom:3px solid var(--ink);background-image:radial-gradient(#ffffff2e 1.3px,transparent 1.6px);background-size:9px 9px}
+header h1{font-size:clamp(34px,6vw,52px)}
+header p{margin:8px 0 0;max-width:60ch;font-size:17px;opacity:.95}
+.top{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:#fff;color:#16120e;border:3px solid #16120e;padding:8px 14px;box-shadow:4px 4px 0 #16120e;min-width:92px}
+.stat b{display:block;font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:28px;line-height:1.1}
+.stat span{font-size:14px;font-weight:500}
+.bar{display:flex;height:14px;margin-top:22px;border:3px solid #16120e;border-bottom:0;background:#fff}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 0 14px;font-size:14px;font-weight:500}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border:2px solid #16120e;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding-block:12px}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;border:3px solid var(--ink);background:var(--card);overflow-x:auto}
+.tabs button{border:0;border-right:3px solid var(--ink);background:none;color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;padding:0 14px;min-height:42px;cursor:pointer;white-space:nowrap}
+.tabs button:last-child{border-right:0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input,select,textarea{font:16px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--card);border:3px solid var(--ink);padding:8px 10px;min-height:48px;border-radius:0}
+#q{flex:1 1 180px}
+button.main{font:16px "Dela Gothic One",sans-serif;background:var(--yel);color:#16120e;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px 18px;min-height:48px;cursor:pointer}
+button.main:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.card:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+main{padding-block:28px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,44vw),1fr));gap:22px}
+.card{background:var(--card);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:flex;flex-direction:column;cursor:pointer;position:relative}
+.card:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+.card.saga{box-shadow:6px 6px 0 var(--card),9px 9px 0 var(--ink);margin:0 9px 9px 0}
+.card.saga:hover{box-shadow:8px 8px 0 var(--card),11px 11px 0 var(--ink)}
+.card.saga .tag{background:var(--red)}
+.cov{aspect-ratio:2/3;border-bottom:3px solid var(--ink);position:relative;overflow:hidden;background-size:cover;background-position:center}
+.gen{display:flex;align-items:flex-end;padding:12px;color:#fff;font-family:"Dela Gothic One",sans-serif;font-size:clamp(18px,2.4vw,24px);line-height:1.1;text-shadow:2px 2px 0 #0007;overflow-wrap:break-word}
+.gen::after{content:"";position:absolute;inset:0;background:radial-gradient(#fff3 1.2px,transparent 1.5px) 0 0/8px 8px;pointer-events:none}
+.tag{position:absolute;top:8px;left:8px;background:#16120e;color:#fff;font-size:13px;font-weight:700;padding:2px 8px;z-index:1}
+.fav{position:absolute;top:6px;right:8px;z-index:1;color:var(--yel);font-size:22px;text-shadow:0 0 3px #000,1px 1px 0 #000}
+.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h3{margin:0;font-size:16px;line-height:1.25;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;font-weight:500;color:var(--mut)}
+.st{color:#16120e;border:2px solid #16120e;padding:0 6px;font-weight:700;background:var(--c)}
+.prog{height:8px;border:2px solid var(--ink);background:var(--bg)}
+.prog i{display:block;height:100%;background:var(--red)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;font-size:14px}
+.inc{border:2px solid var(--ink);background:var(--yel);color:#16120e;font:700 14px "Zen Kaku Gothic New",sans-serif;min-height:40px;min-width:44px;padding:0 10px;cursor:pointer}
+.empty{border:3px dashed var(--ink);padding:clamp(24px,5vw,56px);text-align:center;display:grid;gap:14px;justify-items:center}
+.empty h2{font-size:clamp(26px,4vw,38px)}
+.empty p{margin:0;max-width:52ch;color:var(--mut)}
+.ghost{background:none;color:var(--ink);border:3px solid var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;min-height:44px;padding:0 14px;cursor:pointer}
+.ghost.sm{border-width:2px;min-height:40px;font-size:14px;padding:0 10px}
+.note{font-size:13px;color:var(--mut);margin-top:18px}
+dialog{border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:var(--card);color:var(--ink);padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#16120eaa}
+dialog form{padding:20px;display:grid;gap:14px}
+dialog h2{font-size:28px;background:var(--red);color:#fff;margin:-20px -20px 4px;padding:16px 20px;border-bottom:3px solid var(--ink)}
+.f{display:grid;gap:4px;font-weight:700;font-size:15px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.seg{display:flex;border:3px solid var(--ink)}
+.seg label{flex:1;text-align:center;cursor:pointer;min-height:44px;display:grid;place-items:center;border-right:3px solid var(--ink);font-weight:700}
+.seg label:last-child{border-right:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)}
+.seg label:has(input:focus-visible){outline:3px solid var(--yel)}
+.prev{display:flex;gap:12px;align-items:center}
+.prev div{width:64px;aspect-ratio:2/3;border:3px solid var(--ink);background-size:cover;background-position:center;flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px}
+.acts .del{margin-right:auto;color:var(--red);border-color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700}
+.chk input{width:22px;min-height:22px;accent-color:var(--red)}
+#sdlg{width:min(760px,calc(100vw - 24px))}
+.sh{background:var(--red);color:#fff;padding:16px 20px;border-bottom:3px solid var(--ink);display:flex;gap:16px;align-items:center}
+.sh h2{font-size:clamp(24px,4vw,32px)}
+.sh p{margin:4px 0 0;font-weight:500}
+.sh .x{margin-left:auto;background:#fff;color:#16120e;border:3px solid #16120e;font:700 20px sans-serif;min-width:44px;min-height:44px;cursor:pointer}
+.sb{padding:8px 20px 20px}
+.sbar{display:flex;height:12px;border:2px solid var(--ink);margin:8px 0 4px}
+.sbar i{display:block;height:100%}
+.ent{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:2px solid var(--ink);padding:10px 0}
+.ent .th{width:44px;aspect-ratio:2/3;border:2px solid var(--ink);background-size:cover;background-position:center}
+.ent b{display:block;line-height:1.25}
+.ent small{display:block;color:var(--mut);font-size:13px}
+.ent.miss .th{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 5px,var(--dot) 5px 7px)}
+.ent.miss b{color:var(--mut)}
+.ea{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.ea select{min-height:40px;padding:4px 6px;border-width:2px;font-size:15px}
+.sacts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;display:none;gap:14px;align-items:center;z-index:20;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--red);max-width:calc(100vw - 24px)}
+#toast button{background:var(--yel);color:#16120e;border:0;font-weight:700;min-height:40px;padding:0 12px;cursor:pointer}
+footer{border-top:3px solid var(--ink);padding-block:20px;font-size:14px;color:var(--mut)}
+.rq{color:#16120e;border:2px solid #16120e;padding:0 6px;font-weight:700;background:var(--c)}
+.rq.no{background:var(--bg);color:var(--ink);border-style:dashed}
+.guide{border-top:3px solid var(--ink);padding-block:clamp(28px,4vw,48px);background:var(--card)}
+.guide h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.guide>.wrap>p{margin:0 0 18px;color:var(--mut);max-width:70ch}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.lv div{border:3px solid var(--ink);padding:12px 14px;background:var(--bg);display:grid;gap:6px;align-content:start}
+.lv b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:20px;display:flex;align-items:center;gap:8px}
+.lv b i{width:18px;height:18px;border:2px solid #16120e;background:var(--c);flex:none}
+.lv span{font-size:15px}
+.lv em{font-style:normal;font-size:13px;color:var(--mut)}
+#hdlg{width:min(820px,calc(100vw - 24px))}
+[hidden]{display:none!important}
+.auto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}.auto .note{margin:0}
+.pz{margin:0 0 12px;color:var(--ink,inherit)}
+.pr{color:#16120e;border:2px solid #16120e;padding:0 6px;font-weight:700;background:#a8e6b8}
+.hw3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.hv{border:3px solid var(--ink);background:var(--c);color:#16120e;padding:12px 16px;margin:16px 0 6px;display:grid;gap:2px}
+.hv b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;line-height:1.15}
+.hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px}
+.hl h3{margin:0 0 6px;font-size:16px}
+.hl ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-height:280px;overflow:auto;border:2px solid var(--ink);padding:8px}
+.hl li{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.hl li span:last-child{color:var(--mut);font-size:13px;white-space:nowrap}
+@media(max-width:520px){.ent{grid-template-columns:40px minmax(0,1fr)}.ea{grid-column:1/-1;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.card:hover{transform:none}}
+#add,.inc,.ea,#s-add,#s-all,#toast{display:none!important}
+@media(max-width:700px){.tools{position:static}}
+.card:not(.saga){cursor:default}.card:not(.saga):hover{transform:none;box-shadow:5px 5px 0 var(--ink)}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Mi biblioteca otaku</h1>
+        <p>Mis animes y videojuegos en un solo estante: lo visto, lo jugado y lo pendiente.</p>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</header>
+
+<div class="tools band">
+  <div class="wrap">
+    <div class="tabs" id="tabs" role="group" aria-label="Tipo">
+      <button data-t="all" aria-pressed="true">Todo</button>
+      <button data-t="anime" aria-pressed="false">Anime</button>
+      <button data-t="manga" aria-pressed="false">Manga</button>
+      <button data-t="juego" aria-pressed="false">Videojuegos</button>
+    </div>
+    <input id="q" type="search" placeholder="Buscar título, saga, género o nota" aria-label="Buscar">
+    <select id="fs" aria-label="Estado"><option value="">Todos los estados</option></select>
+    <select id="fg" aria-label="Género"><option value="">Todos los géneros</option></select>
+    <select id="fr" aria-label="Requisitos que aguanta mi PC">
+      <option value="0">Mi PC: cualquier juego</option>
+      <option value="1">Mi PC: requisitos mínimos</option>
+      <option value="2">Mi PC: hasta bajos</option>
+      <option value="3">Mi PC: hasta medios</option>
+      <option value="4">Mi PC: hasta altos</option>
+    </select>
+    <select id="so" aria-label="Ordenar">
+      <option value="upd">Recientes</option>
+      <option value="title">Título A–Z</option>
+      <option value="rate">Mejor puntuados</option>
+      <option value="prog">Más avanzados</option>
+    </select>
+    <button class="ghost" id="hw">¿Qué puedo jugar?</button>
+    <button class="main" id="add">+ Añadir</button>
+  </div>
+</div>
+
+<main class="band">
+  <div class="wrap">
+    <div id="grid" class="grid"><p>Cargando tu biblioteca…</p></div>
+    <p class="note" id="mode"></p>
+  </div>
+</main>
+
+<section class="guide band" id="guia">
+  <div class="wrap">
+    <h2>Requisitos: con qué PC lo juegas</h2>
+    <p>Cada juego lleva un nivel según el hardware mínimo que pide (aproximado, para PC). Los de consola indican «emulado»: el nivel es lo que pide el emulador. Pulsa «¿Qué puedo jugar?» arriba, indica tu gráfica, RAM y procesador, y verás qué juegos aguanta tu PC.</p>
+    <div class="lv" id="lv"></div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Colección de solo lectura. Toca una saga para ver sus entregas.</div></footer>
+
+<dialog id="dlg">
+  <form id="frm" method="dialog">
+    <h2 id="dt">Nueva obra</h2>
+    <label class="f">Título<input id="f-title" required maxlength="120" autocomplete="off"></label>
+    <div class="auto"><button type="button" class="ghost sm" id="f-auto">✨ Autocompletar datos</button><span class="note" id="f-automsg">Escribe el título y pulsa: relleno saga, episodios, géneros y plataformas.</span></div>
+    <p class="note pz" id="f-price" hidden></p>
+    <div class="f">Tipo
+      <div class="seg">
+        <label><input type="radio" name="type" value="anime" checked>Anime</label>
+        <label><input type="radio" name="type" value="manga">Manga</label>
+        <label><input type="radio" name="type" value="juego">Videojuego</label>
+      </div>
+    </div>
+    <div class="two">
+      <label class="f">Estado<select id="f-status"></select></label>
+      <label class="f">Puntuación<select id="f-rate"><option value="0">Sin nota</option></select></label>
+    </div>
+    <div class="two">
+      <label class="f"><span id="l-prog">Episodios vistos</span><input id="f-prog" type="number" min="0" inputmode="numeric" value="0"></label>
+      <label class="f" id="w-total"><span id="l-total">Total de episodios</span><input id="f-total" type="number" min="0" inputmode="numeric" placeholder="Desconocido"></label>
+    </div>
+    <label class="f" id="w-req">Requisitos<select id="f-req"><option value="0">Automático (según mi lista)</option></select></label>
+    <div class="two">
+      <label class="f">Saga<input id="f-saga" list="sagalist" placeholder="Se reconoce sola si la conozco" autocomplete="off"></label>
+      <label class="f">Nº de entrega<input id="f-ord" type="number" min="1" inputmode="numeric" placeholder="Automático"></label>
+    </div>
+    <datalist id="sagalist"></datalist>
+    <div class="two">
+      <label class="f">Géneros<input id="f-genres" placeholder="Acción, fantasía" autocomplete="off"></label>
+      <label class="f">Plataforma o estudio<input id="f-where" placeholder="Switch, Toei, Shueisha…" autocomplete="off"></label>
+    </div>
+    <label class="f">Notas<textarea id="f-notes" rows="3" maxlength="2000"></textarea></label>
+    <div class="prev"><div id="f-prev"></div>
+      <label class="f" style="flex:1">Portada (imagen opcional)<input id="f-cover" type="file" accept="image/*"></label>
+    </div>
+    <label class="chk"><input id="f-fav" type="checkbox">Favorito</label>
+    <div class="acts">
+      <button type="button" class="ghost del" id="b-del">Eliminar</button>
+      <button type="button" class="ghost" id="b-cancel">Cancelar</button>
+      <button type="submit" class="main">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sdlg" aria-labelledby="s-name">
+  <div class="sh"><div><h2 id="s-name">Saga</h2><p id="s-sum"></p></div><button class="x" id="s-close" aria-label="Cerrar">✕</button></div>
+  <div class="sb">
+    <div class="sbar" id="s-bar"></div>
+    <div id="s-list"></div>
+    <div class="sacts">
+      <button class="ghost" id="s-add">+ Añadir entrega</button>
+      <button class="main" id="s-all">Marcar todas como terminadas</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="hdlg" aria-labelledby="h-t">
+  <div class="sh"><div><h2 id="h-t">¿Qué puedo jugar?</h2><p>Indica los componentes de tu PC y te digo qué juegos de esta lista aguanta.</p></div><button class="x" id="h-close" aria-label="Cerrar">✕</button></div>
+  <div class="sb">
+    <div class="sacts" style="justify-content:flex-start;margin-top:12px"><button class="main" id="h-det">Detectar mi PC</button><span class="note" id="h-detmsg" style="margin:0;align-self:center"></span></div>
+    <div class="hw3">
+      <label class="f">Tarjeta gráfica<input id="h-gpu" list="gpulist" placeholder="Escribe el modelo, p. ej. GTX 1050" autocomplete="off"></label>
+      <datalist id="gpulist"></datalist>
+      <label class="f">Memoria RAM<select id="h-ram"><option value="">Elige la RAM</option><option value="2">2 GB</option><option value="4">4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option><option value="12">12 GB</option><option value="16">16 GB o más</option></select></label>
+      <label class="f">Procesador<select id="h-cpu"><option value="">Elige los núcleos</option><option value="2">2 núcleos</option><option value="4">4 núcleos</option><option value="6">6 núcleos o más</option></select></label>
+    </div>
+    <label class="f" id="w-gpul" hidden style="margin-top:12px">No reconozco esa gráfica: ¿a cuál de estos niveles se parece?<select id="h-gpul"><option value="">Elige el nivel</option></select></label>
+    <div id="h-res"></div>
+    <div class="sacts">
+      <button class="ghost" id="h-clear">Quitar filtro</button>
+      <button class="main" id="h-apply">Ver solo los que puedo jugar</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Deshacer</button></div>
+
+<script>
+{
+const T={anime:{n:'Anime',u:'ep.',p:'Episodios vistos',t:'Total de episodios'},manga:{n:'Manga',u:'cap.',p:'Capítulos leídos',t:'Total de capítulos'},juego:{n:'Videojuego',u:'%',p:'Progreso (%)',t:''}};
+const S=[['curso','En curso','#ffcf3a'],['pend','Pendiente','#9cc9ff'],['comp','Completado','#58c98b'],['pausa','En pausa','#d7c4ff'],['aband','Abandonado','#b9b1a6']];
+const SN=Object.fromEntries(S.map(s=>[s[0],s[1]])),SC=Object.fromEntries(S.map(s=>[s[0],s[2]]));
+SN.falta='No está';SC.falta='transparent';
+const RQ=[null,
+ ['Mínimos','#58c98b','Cualquier PC o portátil viejo: gráficos integrados Intel HD, 2–4 GB de RAM, CPU de 2 núcleos.','Ej.: Stardew Valley, Diablo II, GTA San Andreas'],
+ ['Bajos','#b9e36b','PC de oficina o portátil reciente con gráficos integrados (Intel UHD/Iris, AMD Vega) o una tarjeta de 1 GB tipo GT 730; 4 GB de RAM.','Ej.: Dead Space 2, Fallout: New Vegas, Left 4 Dead'],
+ ['Medios','#ffcf3a','Tarjeta dedicada de 2–4 GB (GTX 750 Ti, GTX 1050, RX 560), 8 GB de RAM y CPU de 4 núcleos.','Ej.: Skyrim, Borderlands, Black Ops II'],
+ ['Altos','#ff9a4a','GTX 1060 / RX 580 o mejor y 8–16 GB de RAM.','Ej.: Call of Duty: WWII'],
+ ['Muy altos','#ff6b6b','RTX 2060 / RX 6600 o mejor, 16 GB de RAM y SSD.','Para juegos recientes exigentes']];
+let reqMap=new Map(),reqEmu=new Set();
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+let items=[],tab='all',editing=null,coverData=null,undoFn=null,mode='loading',openK=null,preset=null;
+let cat=[],alias=new Map(),catBy=new Map();
+let db=null;
+const LK='biblio-otaku-v1';
+
+$('fs').innerHTML+=S.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+$('f-status').innerHTML=S.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+$('f-rate').innerHTML+=[10,9,8,7,6,5,4,3,2,1].map(n=>`<option value="${n}">${n} / 10</option>`).join('');
+$('f-req').innerHTML+=RQ.slice(1).map((r,i)=>`<option value="${i+1}">${r[0]}</option>`).join('');
+$('lv').innerHTML=RQ.slice(1).map(r=>`<div style="--c:${r[1]}"><b><i></i>${r[0]}</b><span>${r[2]}</span><em>${r[3]}</em></div>`).join('');
+
+try{const p=JSON.parse(localStorage.getItem('biblio-ui')||'{}');if(p.tab)tab=p.tab;if(p.so)$('so').value=p.so;if(p.fr)$('fr').value=String(p.fr);}catch(e){}
+const saveUi=()=>{try{localStorage.setItem('biblio-ui',JSON.stringify({tab,so:$('so').value,fr:$('fr').value}))}catch(e){}};
+const reqOf=it=>it&&it.type==='juego'?(+it.req||reqMap.get(norm(it.title))||0):0;
+const emuOf=it=>it&&it.type==='juego'&&reqEmu.has(norm(it.title));
+/* ---------- precios de Steam según la región de quien abre la página ---------- */
+const CCN={es:'España',mx:'México',ar:'Argentina',cl:'Chile',co:'Colombia',pe:'Perú',us:'EE. UU.'};
+const REG=(()=>{
+  const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+  const T={'Europe/Madrid':'es','Atlantic/Canary':'es','Africa/Ceuta':'es','America/Santiago':'cl','America/Punta_Arenas':'cl','America/Bogota':'co','America/Lima':'pe'};
+  if(T[tz])return T[tz];
+  if(/^America\/Argentina\//.test(tz)||tz==='America/Buenos_Aires')return 'ar';
+  if(/^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Hermosillo|Mazatlan|Tijuana|Matamoros|Ojinaga|Bahia_Banderas)$/.test(tz))return 'mx';
+  for(const l of navigator.languages||[navigator.language||'']){const c=(String(l).split('-')[1]||'').toLowerCase();if(CCN[c])return c}
+  return 'us';
+})();
+let PR={date:'',items:{}},prT=new Map();
+fetch('prices.json').then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.items)return;PR=j;prT=new Map(Object.values(j.items).filter(x=>x&&x.t).map(x=>[norm(x.t),x]));render()}).catch(()=>{});
+function priceOf(it){
+  if(!it||it.type!=='juego')return null;
+  const x=PR.items[it.id]||prT.get(norm(it.title));if(!x)return null;
+  const p=x.p&&x.p[REG];if(!p)return null;
+  return p;
+}
+const priceShort=p=>p.free?'Gratis':String(p.f||'')+(+p.d?` −${+p.d}%`:'');
+const fmtDate=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
+function reqChip(it){
+  const r=reqOf(it);if(!it||it.type!=='juego')return '';
+  if(!r)return `<span class="rq no" title="Sin clasificar">Req. ?</span>`;
+  const fr=+$('fr').value,ok=!fr||r<=fr;
+  return `<span class="rq" style="--c:${RQ[r][1]}" title="${esc(RQ[r][2])}">Req. ${RQ[r][0].toLowerCase()}${emuOf(it)?' · emulado':''}${fr&&!ok?' · no te da':''}</span>`;
+}
+
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+const pct=it=>it.type==='juego'?Math.min(100,+it.prog||0):(+it.total?Math.min(100,(+it.prog||0)/+it.total*100):(it.status==='comp'?100:0));
+const okImg=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)||/^covers\/(s\/)?[a-z0-9]+\.jpg$/.test(u));
+let SLOTC=new Set();
+const slotCov=()=>'';
+const grad=t=>{const h=hue(t||'x');return `linear-gradient(160deg,hsl(${h} 72% 56%),hsl(${(h+45)%360} 60% 26%))`};
+function coverHtml(url,title){
+  if(okImg(url))return `<div class="cov" style="background-image:url('${url}')">`;
+  return `<div class="cov gen" style="background:${grad(title)}">${esc(title)}`;
+}
+const thumb=it=>it&&okImg(it.cover)?`background-image:url('${it.cover}')`:(it?`background:${grad(it.title)}`:'');
+
+/* ---------- sagas ---------- */
+function loadCat(c){
+  cat=(Array.isArray(c)?c:[]).filter(s=>s&&s.n&&(s.e||s.s)).map(s=>({n:String(s.n),t:s.t==='anime'||s.t==='manga'?s.t:'juego',e:(s.e?s.e:Array.from({length:+s.s||0},(_,i)=>'Temporada '+(i+1))).map(x=>(Array.isArray(x)?x:[x]).map(String))}));
+  alias=new Map();catBy=new Map();
+  for(const s of cat){
+    const k=norm(s.n);catBy.set(k,s);
+    s.e.forEach((e,i)=>{
+      const keys=[norm(s.n+' '+e[0]),...e.slice(1).map(norm)];
+      if(s.t!=='anime')keys.push(norm(e[0]));
+      if(i===0)keys.push(k);
+      for(const a of keys)if(a&&!alias.has(a))alias.set(a,{k,i});
+    });
+  }
+}
+function match(it){
+  if(it.nosaga)return null;
+  if(it.saga){
+    const k=norm(it.saga),c=catBy.get(k);let i=+it.ord?+it.ord-1:null;
+    if(i==null&&c){const m=alias.get(norm(it.title));if(m&&m.k===k)i=m.i}
+    return {k,name:c?c.n:String(it.saga),i};
+  }
+  const m=alias.get(norm(it.title));
+  return m?{k:m.k,name:catBy.get(m.k).n,i:m.i}:null;
+}
+function sagaStatus(st){
+  if(st.every(x=>x==='comp'||x==='aband')&&st.includes('comp'))return 'comp';
+  if(st.every(x=>x==='aband'))return 'aband';
+  if(st.includes('curso'))return 'curso';
+  if(st.includes('pausa'))return 'pausa';
+  if(st.includes('comp'))return 'curso';
+  return 'pend';
+}
+function build(){
+  const g=new Map(),single=[];
+  for(const it of items){
+    const m=match(it);if(!m){single.push(it);continue}
+    let G=g.get(m.k);
+    if(!G){const c=catBy.get(m.k);G={k:m.k,name:m.name,type:c?c.t:it.type,c,list:[]};g.set(m.k,G)}
+    G.list.push({it,i:m.i});
+  }
+  for(const G of g.values()){
+    const slots=G.c?G.c.e.map((e,i)=>({label:e[0],i,it:null})):[];
+    const rest=[];
+    G.list.sort((a,b)=>(a.i??1e4)-(b.i??1e4)||(a.it.added||0)-(b.it.added||0));
+    for(const x of G.list){if(x.i!=null&&slots[x.i]&&!slots[x.i].it)slots[x.i].it=x.it;else rest.push(x.it)}
+    for(const it of rest)slots.push({label:it.title,i:slots.length,it});
+    for(const s of slots)s.cov=s.it&&okImg(s.it.cover)?s.it.cover:(G.c&&s.i<G.c.e.length?slotCov(G.k,s.i):'');
+    G.slots=slots;
+    G.status=sagaStatus(slots.map(s=>s.it?s.it.status:'falta'));
+    G.done=slots.filter(s=>s.it&&s.it.status==='comp').length;
+    G.miss=slots.filter(s=>!s.it).length;
+    G.pct=G.done/slots.length*100;
+    G.upd=Math.max(...G.list.map(x=>x.it.upd||0));
+    const r=G.list.map(x=>+x.it.rate).filter(Boolean);G.rate=r.length?r.reduce((a,b)=>a+b)/r.length:0;
+    const cv=slots.find(s=>s.it&&okImg(s.it.cover));G.cover=cv?cv.it.cover:'';
+    G.fav=G.list.some(x=>x.it.fav);
+  }
+  return {sagas:[...g.values()],single};
+}
+
+function render(){
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
+  const games=tab==='all'||tab==='juego';
+  $('hw').hidden=!games;$('fr').hidden=!games;
+  const B=build();
+  const cnt=t=>items.filter(i=>i.type===t).length;
+  const done=items.filter(i=>i.status==='comp').length;
+  $('stats').innerHTML=[[cnt('anime'),'Animes'],[cnt('manga'),'Mangas'],[cnt('juego'),'Juegos'],[B.sagas.length,'Sagas'],[done,'Completados']].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+  const tot=items.length||1;
+  $('bar').innerHTML=S.map(s=>`<i style="width:${items.filter(i=>i.status===s[0]).length/tot*100}%;background:${s[2]}" title="${s[1]}"></i>`).join('');
+  $('legend').innerHTML=S.map(s=>`<span style="--c:${s[2]}">${s[1]} ${items.filter(i=>i.status===s[0]).length}</span>`).join('');
+  const names=new Set([...cat.map(s=>s.n),...B.sagas.map(g=>g.name)]);
+  $('sagalist').innerHTML=[...names].sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<option value="${esc(n)}"></option>`).join('');
+  if(sdlg.open)renderSaga(B);
+
+  if(mode==='loading')return;
+  if(!items.length){
+    $('grid').innerHTML=`<div class="empty" style="grid-column:1/-1"><h2>Tu estante está vacío</h2><p>Añade el primer anime, manga o videojuego. Puedes subir su portada, marcar en qué episodio o capítulo vas y ponerle nota.</p><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="main" data-act="add">+ Añadir la primera</button></div></div>`;
+    return;
+  }
+  const q=norm($('q').value),fs=$('fs').value,so=$('so').value,fr=+$('fr').value;
+  const fits=it=>{if(it.type!=='juego')return true;const r=reqOf(it);return r>0&&r<=fr};
+  const gOf=its=>{const m=new Map();for(const it of its)for(const g of String(it&&it.genres||'').split(',')){const s=g.trim();if(s){const k=norm(s);if(!m.has(k))m.set(k,s[0].toUpperCase()+s.slice(1))}}return m};
+  const units=[
+    ...B.single.map(it=>({it,gs:gOf([it]),ok:!fr||fits(it),type:it.type,st:it.status,title:String(it.title),upd:it.upd||0,rate:+it.rate||0,p:pct(it),fav:!!it.fav,txt:[it.title,it.genres,it.notes,it.where].join(' ')})),
+    ...B.sagas.map(G=>({G,gs:gOf(G.list.map(x=>x.it)),ok:!fr||G.type!=='juego'||G.list.some(x=>fits(x.it)),type:G.type,st:G.status,title:G.name,upd:G.upd,rate:G.rate,p:G.pct,fav:G.fav,txt:[G.name,...G.slots.map(s=>s.label+' '+(s.it?[s.it.title,s.it.genres,s.it.notes].join(' '):''))].join(' ')}))
+  ];
+  /* filtro de géneros: opciones según lo que hay en la pestaña actual */
+  const inTab=units.filter(u=>tab==='all'||u.type===tab),gcnt=new Map();
+  for(const u of inTab)for(const [k,l] of u.gs){const c=gcnt.get(k);gcnt.set(k,c?[l,c[1]+1]:[l,1])}
+  let fg=$('fg').value;if(fg&&!gcnt.has(fg))fg='';
+  $('fg').innerHTML='<option value="">Todos los géneros</option>'+[...gcnt].sort((a,b)=>b[1][1]-a[1][1]||a[1][0].localeCompare(b[1][0],'es')).map(([k,[l,c]])=>`<option value="${esc(k)}"${k===fg?' selected':''}>${esc(l)} (${c})</option>`).join('');
+  $('fg').hidden=!gcnt.size;
+  let list=units.filter(u=>u.ok&&(tab==='all'||u.type===tab)&&(!fs||u.st===fs)&&(!fg||u.gs.has(fg))&&(!q||norm(u.txt).includes(q)));
+  const by={upd:(a,b)=>b.upd-a.upd,title:(a,b)=>a.title.localeCompare(b.title,'es'),rate:(a,b)=>b.rate-a.rate,prog:(a,b)=>b.p-a.p}[so];
+  list.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||by(a,b));
+  if(!list.length){$('grid').innerHTML=`<p style="grid-column:1/-1">Nada coincide con esa búsqueda o filtro.</p>`;return}
+  $('grid').innerHTML=list.map(u=>u.G?sagaCard(u.G):itemCard(u.it)).join('');
+}
+function itemCard(it){
+  const t=T[it.type]||T.anime,p=pct(it);
+  const pr=it.type==='juego'?`${+it.prog||0} %`:(it.status==='comp'&&+it.total?`${+it.total} ${it.type==='manga'?'capítulos':'episodios'}`:`${t.u} ${+it.prog||0}${+it.total?' / '+(+it.total):''}`);
+  return `<article class="card" tabindex="0" data-id="${esc(it.id)}">${coverHtml(it.cover,it.title)}<span class="tag">${t.n}</span>${it.fav?'<span class="fav" aria-label="Favorito">★</span>':''}</div>
+  <div class="body"><h3>${esc(it.title)}</h3>
+  <div class="meta"><span class="st" style="--c:${SC[it.status]||'#ccc'}">${SN[it.status]||'—'}</span>${reqChip(it)}${(p=>p?`<span class="pr" title="Precio en Steam ${esc(CCN[REG])}, ${esc(fmtDate(PR.date))}">${esc(priceShort(p))}</span>`:'')(it.status==='comp'?null:priceOf(it))}${+it.rate?`<span>★ ${+it.rate}/10</span>`:''}</div>
+  <div class="prog" aria-label="Progreso ${Math.round(p)}%"><i style="width:${p}%"></i></div>
+  <div class="row"><span>${pr}</span>${it.status!=='comp'?`<button class="inc" data-act="inc" aria-label="Sumar progreso a ${esc(it.title)}">+1</button>`:''}</div></div></article>`;
+}
+const epsOf=G=>G.type==='juego'?0:G.slots.reduce((a,s)=>a+(s.it?(+s.it.total||+s.it.prog||0):0),0);
+const epTxt=it=>it.type==='juego'||!(+it.total||+it.prog)?'':(+it.total&&(+it.prog||0)>=+it.total?`${+it.total} ${it.type==='manga'?'cap.':'ep.'}`:`${T[it.type].u} ${+it.prog||0}${+it.total?' / '+(+it.total):''}`);
+function sagaCard(G){
+  const unit=G.type==='anime'?'temporadas':'entregas';
+  return `<article class="card saga" tabindex="0" data-saga="${esc(G.k)}">${coverHtml(G.cover,G.name)}<span class="tag">Saga · ${G.slots.length}</span>${G.fav?'<span class="fav" aria-label="Favorito">★</span>':''}</div>
+  <div class="body"><h3>${esc(G.name)}</h3>
+  <div class="meta"><span class="st" style="--c:${SC[G.status]}">${SN[G.status]}</span>${G.rate?`<span>★ ${G.rate.toFixed(1)}/10</span>`:''}</div>
+  <div class="prog" aria-label="${G.done} de ${G.slots.length} terminadas"><i style="width:${G.pct}%"></i></div>
+  <div class="row"><span>${G.done}/${G.slots.length} ${unit} terminadas${epsOf(G)?` · ${epsOf(G)} ep.`:''}</span></div></div></article>`;
+}
+
+/* ---------- vista de saga ---------- */
+const sdlg=$('sdlg');
+function openSaga(k){openK=k;renderSaga(build());if(!sdlg.open)sdlg.showModal()}
+function renderSaga(B){
+  const G=B.sagas.find(g=>g.k===openK);
+  if(!G){if(sdlg.open)sdlg.close();return}
+  const unit=G.type==='anime'?'temporadas':'entregas';
+  $('s-name').textContent=G.name;
+  $('s-sum').textContent=`${SN[G.status]} · ${G.done} de ${G.slots.length} ${unit} terminadas`+(G.miss?` · ${G.miss} sin tener`:'');
+  const c={};for(const s of G.slots){const k=s.it?s.it.status:'falta';c[k]=(c[k]||0)+1}
+  $('s-bar').innerHTML=[...S.map(s=>s[0]),'falta'].filter(k=>c[k]).map(k=>`<i style="width:${c[k]/G.slots.length*100}%;background:${k==='falta'?'var(--bg)':SC[k]}" title="${SN[k]} ${c[k]}"></i>`).join('');
+  $('s-list').innerHTML=G.slots.map((s,i)=>{
+    if(!s.it)return `<div class="ent miss"><div class="th"${s.cov?` style="background-image:url('${s.cov}')"`:''}></div><div><b>${esc(s.label)}</b><small>No está en la colección</small></div><div class="ea"><button class="inc" data-add="${i}" data-st="comp">Terminada</button><button class="ghost sm" data-add="${i}" data-st="pend">Pendiente</button></div></div>`;
+    const sub=norm(s.it.title)!==norm(s.label)?`<small>${esc(s.it.title)}</small>`:'';
+    const pp=priceOf(s.it),rc=reqChip(s.it)+(pp?` <span class="pr">${esc(priceShort(pp))}</span>`:''),et=epTxt(s.it);
+    return `<div class="ent"><div class="th" style="${s.cov?`background-image:url('${s.cov}')`:thumb(s.it)}"></div><div><b>${esc(s.label)}</b>${sub}${+s.it.rate||rc||et?`<small>${rc}${et}${+s.it.rate?` ★ ${+s.it.rate}/10`:''}</small>`:''}</div><div class="ea"><select data-set="${esc(s.it.id)}" aria-label="Estado de ${esc(s.label)}">${S.map(o=>`<option value="${o[0]}"${o[0]===s.it.status?' selected':''}>${o[1]}</option>`).join('')}</select><button class="ghost sm" data-edit="${esc(s.it.id)}">Editar</button></div></div>`;
+  }).join('');
+  $('s-all').style.display=G.done===G.slots.length?'none':'';
+}
+const curG=()=>build().sagas.find(g=>g.k===openK);
+function newFromSlot(G,i,status){
+  const s=G.slots[i];
+  return {id:newId(),added:Date.now(),title:G.type==='anime'?`${G.name} — ${s.label}`:s.label,type:G.type,status,rate:0,prog:status==='comp'&&G.type==='juego'?100:0,total:0,genres:'',where:'',notes:'',fav:false,cover:s.cov||'',saga:G.name,ord:i+1};
+}
+const doneVer=it=>Object.assign({},it,{status:'comp',prog:it.type==='juego'?100:(+it.total||it.prog||0)});
+$('s-list').addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]'),ed=e.target.closest('[data-edit]');
+  const G=curG();if(!G)return;
+  if(a){const it=newFromSlot(G,+a.dataset.add,a.dataset.st);put(it);toast(`«${G.slots[+a.dataset.add].label}» añadida.`,()=>del(it.id));return}
+  if(ed){const it=items.find(x=>x.id===ed.dataset.edit);if(it)openForm(it)}
+});
+$('s-list').addEventListener('change',e=>{
+  const s=e.target.closest('[data-set]');if(!s)return;
+  const it=items.find(x=>x.id===s.dataset.set);if(!it)return;
+  const prev=Object.assign({},it);
+  put(s.value==='comp'?doneVer(it):Object.assign({},it,{status:s.value}));
+  toast('Estado cambiado.',()=>put(prev));
+});
+$('s-all').onclick=()=>{
+  const G=curG();if(!G)return;const undo=[];
+  G.slots.forEach((s,i)=>{
+    if(!s.it){const it=newFromSlot(G,i,'comp');undo.push(()=>del(it.id));put(it)}
+    else if(s.it.status!=='comp'){const prev=Object.assign({},s.it);undo.push(()=>put(prev));put(doneVer(s.it))}
+  });
+  toast(`«${G.name}» marcada como terminada.`,()=>undo.forEach(f=>f()));
+};
+$('s-add').onclick=()=>{const G=curG();if(G)openForm(null,{saga:G.name,type:G.type})};
+$('s-close').onclick=()=>sdlg.close();
+sdlg.addEventListener('close',()=>{openK=null});
+
+/* ---------- ¿qué puedo jugar? ---------- */
+const GPU={
+1:'Intel GMA 950;Intel GMA X3100;Intel GMA 4500;Intel HD Graphics (1.ª gen);Intel HD 2000;Intel HD 2500;Intel HD 3000;Intel HD 4000;Intel HD 4200;Intel HD 4400;Intel HD 4600;Intel HD 5000;Intel HD 5500;Intel HD 6000;Intel HD 400;Intel HD 405;Intel HD 500;Intel HD 505;Intel HD 510;Intel HD 515;Intel HD 520;Intel HD 530;Intel UHD 600;Intel UHD 605;Intel Iris 5100;Intel Iris Pro 5200;AMD Radeon HD 6250;AMD Radeon HD 6310;AMD Radeon HD 6320;AMD Radeon HD 7310;AMD Radeon HD 8210;AMD Radeon HD 8240;AMD Radeon R2;AMD Radeon R3;AMD Radeon R4;AMD Radeon R5 (integrada);AMD Radeon R5 230;AMD Radeon HD 5450;AMD Radeon HD 6450;NVIDIA GeForce 8400 GS;NVIDIA GeForce 8500 GT;NVIDIA GeForce 9400 GT;NVIDIA GeForce 9500 GT;NVIDIA GeForce G210;NVIDIA GeForce GT 220;NVIDIA GeForce GT 520;NVIDIA GeForce GT 610;NVIDIA GeForce GT 620;NVIDIA GeForce GT 710;NVIDIA GeForce 920M;NVIDIA GeForce 930M;NVIDIA GeForce MX110',
+2:'Intel HD 610;Intel HD 615;Intel HD 620;Intel HD 630;Intel UHD 610;Intel UHD 615;Intel UHD 617;Intel UHD 620;Intel UHD 630;Intel UHD 710;Intel UHD 730;Intel UHD 750;Intel UHD 770;Intel UHD (portátil Core 11.ª gen o posterior);Intel Iris 540;Intel Iris 550;Intel Iris Plus 640;Intel Iris Plus 645;Intel Iris Plus 650;Intel Iris Plus 655;Intel Iris Plus G4;Intel Iris Plus G7;Intel Iris Xe;AMD Radeon R6;AMD Radeon R7 (integrada);AMD Radeon Vega 3;AMD Radeon Vega 6;AMD Radeon Vega 7;AMD Radeon Vega 8;AMD Radeon Vega 10;AMD Radeon Vega 11;AMD Radeon 610M;AMD Radeon 660M;AMD Radeon Graphics (Ryzen 4000/5000);AMD Radeon HD 4850;AMD Radeon HD 5570;AMD Radeon HD 5670;AMD Radeon HD 6570;AMD Radeon HD 6670;AMD Radeon HD 7570;AMD Radeon HD 7670;AMD Radeon R7 240;AMD Radeon R7 250;AMD Radeon R7 340;AMD Radeon R7 350;NVIDIA GeForce 8800 GT;NVIDIA GeForce 9600 GT;NVIDIA GeForce 9800 GT;NVIDIA GeForce GTS 250;NVIDIA GeForce GT 240;NVIDIA GeForce GT 430;NVIDIA GeForce GT 440;NVIDIA GeForce GT 630;NVIDIA GeForce GT 640;NVIDIA GeForce GT 730;NVIDIA GeForce GT 1030;NVIDIA GeForce GTX 260;NVIDIA GeForce GTX 275;NVIDIA GeForce GTX 285;NVIDIA GeForce GTS 450;NVIDIA GeForce GTX 460;NVIDIA GeForce GTX 550 Ti;NVIDIA GeForce GTX 650;NVIDIA GeForce 940M;NVIDIA GeForce 940MX;NVIDIA GeForce MX130;NVIDIA GeForce MX150;NVIDIA GeForce MX230;NVIDIA GeForce MX250;NVIDIA GeForce MX330;NVIDIA GeForce MX350;NVIDIA GeForce GTX 850M;NVIDIA GeForce GTX 860M',
+3:'NVIDIA GeForce GTX 560;NVIDIA GeForce GTX 560 Ti;NVIDIA GeForce GTX 570;NVIDIA GeForce GTX 580;NVIDIA GeForce GTX 650 Ti;NVIDIA GeForce GTX 660;NVIDIA GeForce GTX 660 Ti;NVIDIA GeForce GTX 670;NVIDIA GeForce GTX 680;NVIDIA GeForce GTX 745;NVIDIA GeForce GTX 750;NVIDIA GeForce GTX 750 Ti;NVIDIA GeForce GTX 760;NVIDIA GeForce GTX 770;NVIDIA GeForce GTX 950;NVIDIA GeForce GTX 960;NVIDIA GeForce GTX 1050;NVIDIA GeForce GTX 1050 3 GB;NVIDIA GeForce GTX 1050 Ti;NVIDIA GeForce GTX 1630;NVIDIA GeForce GTX 1650;NVIDIA GeForce GTX 1650 (portátil);NVIDIA GeForce GTX 960M;NVIDIA GeForce GTX 965M;NVIDIA GeForce GTX 1050 (portátil);NVIDIA GeForce GTX 1050 Ti (portátil);NVIDIA GeForce MX450;NVIDIA GeForce MX550;NVIDIA GeForce MX570;AMD Radeon HD 6850;AMD Radeon HD 6870;AMD Radeon HD 6950;AMD Radeon HD 6970;AMD Radeon HD 7750;AMD Radeon HD 7770;AMD Radeon HD 7790;AMD Radeon HD 7850;AMD Radeon HD 7870;AMD Radeon R7 260;AMD Radeon R7 260X;AMD Radeon R7 265;AMD Radeon R7 360;AMD Radeon R7 370;AMD Radeon R9 270;AMD Radeon R9 270X;AMD Radeon R9 280;AMD Radeon R9 280X;AMD Radeon R9 380;AMD Radeon RX 460;AMD Radeon RX 550;AMD Radeon RX 560;AMD Radeon RX 640;AMD Radeon RX 6400;AMD Radeon RX 6500 XT;AMD Radeon 680M;AMD Radeon 740M;AMD Radeon 760M;AMD Radeon 780M;AMD Radeon 880M;AMD Radeon 890M;Intel Arc (integrada, Core Ultra);Intel Arc A310;Intel Arc A380;Steam Deck (APU)',
+4:'NVIDIA GeForce GTX 780;NVIDIA GeForce GTX 780 Ti;NVIDIA GeForce GTX Titan;NVIDIA GeForce GTX 970;NVIDIA GeForce GTX 980;NVIDIA GeForce GTX 980 Ti;NVIDIA GeForce GTX 1060 3 GB;NVIDIA GeForce GTX 1060 6 GB;NVIDIA GeForce GTX 1060 (portátil);NVIDIA GeForce GTX 1070;NVIDIA GeForce GTX 1070 (portátil);NVIDIA GeForce GTX 1650 Super;NVIDIA GeForce GTX 1660;NVIDIA GeForce GTX 1660 Super;NVIDIA GeForce GTX 1660 Ti;NVIDIA GeForce GTX 1660 Ti (portátil);NVIDIA GeForce RTX 2050;NVIDIA GeForce RTX 3050;NVIDIA GeForce RTX 3050 6 GB;NVIDIA GeForce RTX 3050 (portátil);NVIDIA GeForce RTX 3050 Ti (portátil);AMD Radeon R9 285;AMD Radeon R9 290;AMD Radeon R9 290X;AMD Radeon R9 390;AMD Radeon R9 390X;AMD Radeon R9 Fury;AMD Radeon RX 470;AMD Radeon RX 480;AMD Radeon RX 570;AMD Radeon RX 580;AMD Radeon RX 590;AMD Radeon RX Vega 56;AMD Radeon RX 5500 XT;AMD Radeon RX 5500M;AMD Radeon RX 6500M;AMD Radeon RX 6550M',
+5:'NVIDIA GeForce GTX 1070 Ti;NVIDIA GeForce GTX 1080;NVIDIA GeForce GTX 1080 Ti;NVIDIA GeForce RTX 2060;NVIDIA GeForce RTX 2060 Super;NVIDIA GeForce RTX 2070;NVIDIA GeForce RTX 2070 Super;NVIDIA GeForce RTX 2080;NVIDIA GeForce RTX 2080 Super;NVIDIA GeForce RTX 2080 Ti;NVIDIA GeForce RTX 2060 (portátil);NVIDIA GeForce RTX 2070 (portátil);NVIDIA GeForce RTX 3060;NVIDIA GeForce RTX 3060 Ti;NVIDIA GeForce RTX 3070;NVIDIA GeForce RTX 3070 Ti;NVIDIA GeForce RTX 3080;NVIDIA GeForce RTX 3080 Ti;NVIDIA GeForce RTX 3090;NVIDIA GeForce RTX 3060 (portátil);NVIDIA GeForce RTX 3070 (portátil);NVIDIA GeForce RTX 3080 (portátil);NVIDIA GeForce RTX 4050 (portátil);NVIDIA GeForce RTX 4060;NVIDIA GeForce RTX 4060 Ti;NVIDIA GeForce RTX 4070;NVIDIA GeForce RTX 4070 Super;NVIDIA GeForce RTX 4070 Ti;NVIDIA GeForce RTX 4080;NVIDIA GeForce RTX 4090;NVIDIA GeForce RTX 4060 (portátil);NVIDIA GeForce RTX 4070 (portátil);NVIDIA GeForce RTX 5050;NVIDIA GeForce RTX 5060;NVIDIA GeForce RTX 5060 Ti;NVIDIA GeForce RTX 5070;NVIDIA GeForce RTX 5070 Ti;NVIDIA GeForce RTX 5080;NVIDIA GeForce RTX 5090;AMD Radeon RX Vega 64;AMD Radeon VII;AMD Radeon RX 5600 XT;AMD Radeon RX 5700;AMD Radeon RX 5700 XT;AMD Radeon RX 6600;AMD Radeon RX 6600 XT;AMD Radeon RX 6650 XT;AMD Radeon RX 6700 XT;AMD Radeon RX 6750 XT;AMD Radeon RX 6800;AMD Radeon RX 6800 XT;AMD Radeon RX 6900 XT;AMD Radeon RX 7600;AMD Radeon RX 7600 XT;AMD Radeon RX 7700 XT;AMD Radeon RX 7800 XT;AMD Radeon RX 7900 GRE;AMD Radeon RX 7900 XT;AMD Radeon RX 7900 XTX;AMD Radeon RX 9060 XT;AMD Radeon RX 9070;AMD Radeon RX 9070 XT;AMD Radeon RX 6600M;AMD Radeon RX 6700M;Intel Arc A580;Intel Arc A750;Intel Arc A770;Intel Arc B570;Intel Arc B580'};
+const GPUL=[];for(const t in GPU)for(const n of GPU[t].split(';'))GPUL.push([n,+t,norm(n)]);
+$('gpulist').innerHTML=GPUL.map(g=>`<option value="${esc(g[0])}"></option>`).join('');
+$('h-gpul').innerHTML+=RQ.slice(1).map((r,i)=>`<option value="${i+1}">${r[0]}: ${esc(r[3])}</option>`).join('');
+function gpuFind(v){
+  const n=norm(v).replace(/^(nvidia|geforce|amd|radeon|intel)+/,'');if(!n)return null;
+  const ex=GPUL.find(g=>g[2]===norm(v));if(ex)return ex;
+  if(n.length<3)return null;
+  let hits=GPUL.filter(g=>g[2].endsWith(n));
+  if(!hits.length)hits=GPUL.filter(g=>g[2].includes(n));
+  if(!hits.length)return null;
+  const desk=hits.filter(g=>!g[2].includes('portatil'));
+  const pick=desk.length?desk:hits;
+  return pick.every(g=>g[1]===pick[0][1])?pick[0]:null;
+}
+function gpuName(){
+  try{
+    const c=document.createElement('canvas'),gl=c.getContext('webgl')||c.getContext('experimental-webgl');
+    if(!gl)return '';
+    const ext=gl.getExtension('WEBGL_debug_renderer_info');
+    let r=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+    r=String(r||'');
+    const m=r.match(/^ANGLE \([^,]*,\s*([^,]+?)(?:\s+(?:Direct3D|OpenGL|Vulkan|\(0x).*)?,/);
+    if(m)r=m[1];
+    return r.replace(/\(R\)|\(TM\)|\/PCIe\/SSE2|Series/gi,'').replace(/\s+/g,' ').trim();
+  }catch(e){return ''}
+}
+function gpuFromRenderer(r){
+  const n=norm(r).replace(/graphics|laptopgpu/g,'');if(!n)return null;
+  let best=null;
+  for(const g of GPUL){
+    const k=g[2].replace(/^(nvidia|amd|intel)/,'').replace(/^geforce/,'').replace(/^radeon/,'');
+    const key=g[2].replace(/portatil|integrada|3gb|6gb/g,'');
+    const short=k.replace(/portatil|integrada|3gb|6gb/g,'');
+    if(short.length>=3&&(n.includes(key)||n.includes(short))&&(!best||short.length>best[1]))best=[g,short.length];
+  }
+  return best&&best[0];
+}
+$('h-det').onclick=()=>{
+  const msg=[];
+  const r=gpuName(),G=gpuFromRenderer(r);
+  if(G){$('h-gpu').value=G[0];msg.push('Gráfica: '+G[0])}
+  else if(r){$('h-gpu').value=r;msg.push('Gráfica detectada: '+r+' (no está en la lista, elige su nivel abajo)')}
+  else msg.push('No pude leer la gráfica');
+  const t=navigator.hardwareConcurrency;
+  if(t){const cores=t>=12?6:t>=4?4:2;$('h-cpu').value=String(cores);msg.push(`Procesador: ${t} hilos`)}
+  const dm=navigator.deviceMemory;
+  if(dm){const v=dm>=8?8:dm>=6?6:dm>=4?4:2,cur=+$('h-ram').value||0;
+    if(dm>=8&&cur>8)msg.push(`RAM: el navegador solo puede decir «8 GB o más», así que mantengo tus ${cur} GB`);
+    else{$('h-ram').value=String(v);msg.push(dm>=8?'RAM: 8 GB o más. Los navegadores nunca informan de más de 8 GB: si tienes más, elige «16 GB o más» y lo recordaré':'RAM: unos '+dm+' GB')}}
+  else msg.push('RAM: tu navegador no la informa, elígela a mano');
+  $('h-detmsg').textContent=msg.join(' · ');
+  renderHw();
+};
+const hdlg=$('hdlg');
+try{const h=JSON.parse(localStorage.getItem('biblio-hw')||'{}');for(const k of ['gpu','gpul','ram','cpu'])if(h[k])$('h-'+k).value=h[k]}catch(e){}
+function hwTier(){
+  const gv=$('h-gpu').value.trim(),r=+$('h-ram').value,c=+$('h-cpu').value;
+  const G=gpuFind(gv);
+  $('w-gpul').hidden=!gv||!!G;
+  const gt=G?G[1]:+$('h-gpul').value;
+  if(!gt||!r||!c)return null;
+  const caps=[['la tarjeta gráfica',gt],['la RAM',r<=2?1:r<8?2:r<16?4:5],['el procesador',c<=2?2:c<6?4:5]];
+  const t=Math.min(...caps.map(x=>x[1]));
+  return {t,lim:caps.filter(x=>x[1]===t).map(x=>x[0])};
+}
+function renderHw(){
+  try{localStorage.setItem('biblio-hw',JSON.stringify({gpu:$('h-gpu').value,gpul:$('h-gpul').value,ram:$('h-ram').value,cpu:$('h-cpu').value}))}catch(e){}
+  const H=hwTier();
+  $('h-apply').disabled=!H;
+  if(!H){$('h-res').innerHTML='<p class="note">Indica la gráfica, la RAM y el procesador para ver el resultado.</p>';return}
+  const G=gpuFind($('h-gpu').value);
+  const games=items.filter(i=>i.type==='juego');
+  const yes=games.filter(i=>{const r=reqOf(i);return r&&r<=H.t}),no=games.filter(i=>reqOf(i)>H.t),unk=games.filter(i=>!reqOf(i));
+  const pend=yes.filter(i=>i.status!=='comp'&&i.status!=='aband').sort((a,b)=>reqOf(a)-reqOf(b)||String(a.title).localeCompare(b.title,'es'));
+  const li=list=>list.length?list.map(i=>`<li><span>${esc(i.title)}</span><span>${RQ[reqOf(i)]?RQ[reqOf(i)][0]:'sin nivel'}</span></li>`).join(''):'<li><span>Ninguno</span></li>';
+  const lim=H.t<5?` Lo que más te limita: ${H.lim.join(' y ')}.`:'';
+  $('h-res').innerHTML=`<div class="hv" style="--c:${RQ[H.t][1]}"><b>Tu equipo: nivel ${RQ[H.t][0].toLowerCase()}</b><span>${G?esc(G[0])+' · ':''}Puedes jugar ${yes.length} de ${games.length} juegos de esta lista.${lim}</span></div>
+  <div class="hl"><div><h3>Pendientes que puedes jugar (${pend.length})</h3><ul>${li(pend)}</ul></div>
+  <div><h3>Te quedan grandes (${no.length})</h3><ul>${li(no.sort((a,b)=>reqOf(a)-reqOf(b)))}</ul></div></div>
+  ${unk.length?`<p class="note">Sin clasificar (${unk.length}): ${unk.map(i=>esc(i.title)).join(', ')}.</p>`:''}
+  <p class="note">Cálculo aproximado según los requisitos mínimos. Los juegos emulados dependen también del emulador.</p>`;
+}
+for(const k of ['gpu','gpul','ram','cpu'])$('h-'+k).addEventListener('change',renderHw);
+$('h-gpu').addEventListener('input',renderHw);
+$('hw').onclick=()=>{renderHw();hdlg.showModal()};
+$('h-close').onclick=()=>hdlg.close();
+$('h-apply').onclick=()=>{const H=hwTier();if(!H)return;$('fr').value=String(Math.min(4,H.t));if(H.t>=5)$('fr').value='0';tab='juego';saveUi();hdlg.close();render();toast(`Mostrando los juegos que aguanta tu PC (nivel ${RQ[H.t][0].toLowerCase()}).`)};
+$('h-clear').onclick=()=>{$('fr').value='0';saveUi();hdlg.close();render()};
+
+/* ---------- almacenamiento ---------- */
+async function put(){}
+async function del(){}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+fetch('sagas.json').then(r=>r.ok?r.json():[]).then(c=>{loadCat(c);render()}).catch(()=>{});
+fetch('reqs.json').then(r=>r.ok?r.json():{}).then(j=>{
+  reqMap=new Map(Object.entries((j&&j.t)||{}).filter(([,v])=>+v>=1&&+v<=5).map(([k,v])=>[norm(k),+v]));
+  reqEmu=new Set(((j&&j.emu)||[]).map(norm));render();
+}).catch(()=>{});
+
+fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  mode='online';items=j.items;const paths=new Map(items.map(it=>[it.id,it.cover]));items.forEach(it=>it.cover='');
+  $('mode').textContent='Copia de solo lectura. Últimos cambios: '+new Date(j.lastSync).toLocaleDateString('es-ES',{timeZone:'Europe/Rome'})+'.';
+  render();
+  const all={},note=$('mode').textContent;let left=17,bad=0,timer;
+  const paint=()=>{items.forEach(it=>{const p=paths.get(it.id);it.cover=all[p]||(left?'':p)});$('mode').textContent=note+(left?' Cargando portadas…':bad?' Algunas portadas no cargaron: recarga la página.':'');render()};
+  const get=(u,n)=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{if(n)return get(u,n-1);throw e});
+  paint();
+  for(let i=0;i<17;i++)get('covers'+String(i).padStart(2,'0')+'.json',2).then(c=>Object.assign(all,c)).catch(()=>{bad++}).finally(()=>{left--;clearTimeout(timer);if(left)timer=setTimeout(paint,150);else paint()});
+}).catch(()=>{$('grid').innerHTML='<p>No se pudo cargar la colección. Recarga la página.</p>'});
+
+/* ---------- formulario ---------- */
+const dlg=$('dlg');
+function syncType(){
+  const t=T[document.querySelector('input[name=type]:checked').value];
+  $('l-prog').textContent=t.p;$('l-total').textContent=t.t;$('w-total').style.display=t.t?'':'none';
+  $('f-prog').max=t.t?'':'100';
+  $('w-req').style.display=t.t?'none':'';
+}
+function showPrev(){$('f-prev').style.backgroundImage=coverData?`url('${coverData}')`:'none'}
+function openForm(it,pre){
+  return;
+  editing=it||null;preset=pre||null;coverData=it&&okImg(it.cover)?it.cover:null;
+  const m=it?match(it):null;
+  $('dt').textContent=it?'Editar obra':'Nueva obra';
+  $('f-title').value=it?it.title:'';
+  const ty=it?it.type:(pre&&pre.type)||(tab==='all'?'anime':tab);
+  document.querySelector(`input[name=type][value=${T[ty]?ty:'anime'}]`).checked=true;
+  $('f-status').value=it?it.status:'curso';$('f-rate').value=it?String(it.rate||0):'0';
+  $('f-prog').value=it?(it.prog||0):0;$('f-total').value=it&&+it.total?it.total:'';
+  $('f-req').value=it&&+it.req?String(it.req):'0';
+  $('f-saga').value=m?m.name:(pre&&pre.saga)||'';$('f-ord').value=it&&+it.ord?it.ord:'';
+  $('f-genres').value=it?it.genres||'':'';$('f-where').value=it?it.where||'':'';$('f-notes').value=it?it.notes||'':'';
+  $('f-fav').checked=!!(it&&it.fav);$('f-cover').value='';
+  $('b-del').style.display=it?'':'none';
+  const pp=it?priceOf(it):null;$('f-price').hidden=!pp;
+  if(pp)$('f-price').textContent=`Precio en Steam (${CCN[REG]}): ${pp.free?'Gratis':pp.f}${+pp.d?` · ${+pp.d}% de descuento, antes ${pp.o||''}`:''} · consultado el ${fmtDate(PR.date)}`;
+  $('f-automsg').textContent='Escribe el título y pulsa: relleno saga, episodios, géneros y plataformas.';
+  syncType();showPrev();dlg.showModal();
+}
+for(const r of document.querySelectorAll('input[name=type]'))r.addEventListener('change',syncType);
+$('f-cover').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const w=240,h=360,c=document.createElement('canvas');c.width=w;c.height=h;
+    const s=Math.max(w/img.width,h/img.height),x=c.getContext('2d');
+    x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);
+    coverData=c.toDataURL('image/jpeg',.78);URL.revokeObjectURL(u);showPrev()};
+  img.onerror=()=>toast('Esa imagen no se pudo abrir.');
+  img.src=u;
+});
+$('frm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const type=document.querySelector('input[name=type]:checked').value;
+  let prog=Math.max(0,parseInt($('f-prog').value)||0);const total=Math.max(0,parseInt($('f-total').value)||0);
+  if(type==='juego')prog=Math.min(100,prog);else if(total)prog=Math.min(prog,total);
+  const sg=$('f-saga').value.trim(),ord=Math.max(0,parseInt($('f-ord').value)||0);
+  const had=editing?match(editing):null;
+  const it=Object.assign({},editing||{id:newId(),added:Date.now()},{title:$('f-title').value.trim(),type,status:$('f-status').value,rate:+$('f-rate').value,prog,total:type==='juego'?0:total,genres:$('f-genres').value.trim(),where:$('f-where').value.trim(),notes:$('f-notes').value.trim(),fav:$('f-fav').checked,cover:coverData||'',saga:sg,ord,nosaga:!sg&&!!had,req:type==='juego'?+$('f-req').value:0});
+  if(!it.title)return;
+  dlg.close();put(it);
+  if(!editing&&!it.genres)enrich(it.id);
+});
+$('b-cancel').onclick=()=>dlg.close();
+
+/* ---------- autocompletar con Claude ---------- */
+let sampleP=null,autoBusy=false;
+const getSample=()=>Promise.resolve(null);
+async function askInfo(title,ty){
+  const sample=await getSample();if(!sample)return null;
+  const sagas=cat.filter(s=>s.t===(ty==='manga'?'anime':ty)||s.t===ty).map(s=>s.n);
+  const prompt=`Eres una base de datos de anime, manga y videojuegos. Devuelve SOLO un objeto JSON, sin texto alrededor, sobre la obra que el usuario escribió.
+Título escrito: ${JSON.stringify(title)}
+Tipo elegido en el formulario: ${ty} (anime, manga o juego; corrígelo si es claramente otro).
+Campos:
+- "tipo": "anime" | "manga" | "juego"
+- "titulo": nombre oficial más conocido (romaji para anime/manga, nombre de la tienda para juegos)
+- "conocido": true si reconoces la obra con seguridad, false si no
+- "saga": nombre de la franquicia si la obra tiene más entregas o temporadas; si coincide con una de esta lista usa exactamente ese nombre: ${JSON.stringify(sagas)}. Cadena vacía si no hay saga.
+- "entrega": número de entrega o temporada dentro de la saga (1 = la primera), 0 si no aplica
+- "episodios": número total de episodios (anime) o capítulos (manga); 0 para juegos o si no se sabe
+- "generos": 2 o 3 géneros en español separados por coma
+- "plataformas": para juegos, plataformas donde está disponible (p. ej. "PC (Steam), PS4, Switch"); para anime, el estudio; para manga, la editorial
+No inventes: si no lo sabes, deja el campo vacío o en 0.`;
+  const r=await sample.json(prompt,{modelTier:'quick'});
+  if(!r||typeof r!=='object')throw new Error('vacío');
+  return r;
+}
+/* rellena en segundo plano lo que falte de una obra recién añadida */
+async function enrich(id){
+  const it0=items.find(x=>x.id===id);if(!it0)return;
+  let r;try{r=await askInfo(it0.title,it0.type)}catch(e){return}
+  if(!r||r.conocido===false)return;
+  const it=items.find(x=>x.id===id)||it0,n=Object.assign({},it);
+  if(!String(n.genres||'').trim()&&typeof r.generos==='string')n.genres=r.generos.trim().slice(0,120);
+  if(!String(n.where||'').trim()&&typeof r.plataformas==='string')n.where=r.plataformas.trim().slice(0,120);
+  const ep=parseInt(r.episodios)||0;if(n.type!=='juego'&&!+n.total&&ep>0){n.total=ep;if(n.status==='comp')n.prog=ep}
+  if(!n.saga&&!n.nosaga&&!match(n)&&typeof r.saga==='string'&&r.saga.trim()){const c=catBy.get(norm(r.saga));if(c){n.saga=c.n;const o=parseInt(r.entrega)||0;if(o>0)n.ord=o}}
+  if(JSON.stringify(n)!==JSON.stringify(it)){put(n);toast(`Datos completados para «${n.title}»: ${n.genres||'sin géneros'}.`)}
+}
+$('f-auto').onclick=async()=>{
+  const title=$('f-title').value.trim(),msg=$('f-automsg');
+  if(!title){msg.textContent='Primero escribe el título.';$('f-title').focus();return}
+  if(autoBusy)return;
+  if(!(await getSample())){msg.textContent='El autocompletado solo funciona con la página abierta en Claude.';return}
+  const ty=document.querySelector('input[name=type]:checked').value;
+  autoBusy=true;$('f-auto').disabled=true;msg.textContent='Buscando datos…';
+  try{
+    const r=await askInfo(title,ty);
+    if(r.conocido===false){msg.textContent='No reconozco ese título con seguridad; revisa cómo está escrito.';return}
+    const nt=T[r.tipo]?r.tipo:ty;document.querySelector(`input[name=type][value=${nt}]`).checked=true;syncType();
+    if(typeof r.titulo==='string'&&r.titulo.trim()&&!editing)$('f-title').value=r.titulo.trim().slice(0,120);
+    const ep=parseInt(r.episodios)||0;if(nt!=='juego'&&ep>0)$('f-total').value=ep;
+    if(typeof r.generos==='string'&&r.generos.trim())$('f-genres').value=r.generos.trim().slice(0,120);
+    if(typeof r.plataformas==='string'&&r.plataformas.trim())$('f-where').value=r.plataformas.trim().slice(0,120);
+    if(typeof r.saga==='string'&&r.saga.trim()){const c=catBy.get(norm(r.saga));$('f-saga').value=c?c.n:r.saga.trim().slice(0,80);const o=parseInt(r.entrega)||0;if(o>0)$('f-ord').value=o}
+    const pp=priceOf({type:nt,title:$('f-title').value,id:editing&&editing.id});
+    msg.textContent='Listo: revisa los datos antes de guardar.'+(nt==='juego'&&!pp?' El precio de Steam y la portada los añado yo cuando me lo pidas.':'');
+  }catch(e){
+    msg.textContent=e&&e.code==='rate_limited'?'Demasiadas consultas seguidas; espera un momento.':e&&e.code==='not_granted'?'No se dio permiso para consultar a Claude.':'No pude obtener los datos esta vez.';
+  }finally{autoBusy=false;$('f-auto').disabled=false}
+};
+$('b-del').onclick=()=>{if(!editing)return;const gone=editing;dlg.close();del(gone.id);toast(`«${gone.title}» eliminado.`,()=>put(gone))};
+
+/* ---------- aviso ---------- */
+let tt;
+function toast(m,undo){undoFn=undo||null;$('tmsg').textContent=m;$('tundo').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>{$('toast').style.display='none';undoFn=null},6000)}
+$('tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').style.display='none'};
+
+/* ---------- eventos ---------- */
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;saveUi();render()});
+$('q').addEventListener('input',render);$('fs').addEventListener('change',render);$('fg').addEventListener('change',render);$('fr').addEventListener('change',()=>{saveUi();render()});$('so').addEventListener('change',()=>{saveUi();render()});
+$('add').onclick=()=>openForm();
+$('grid').addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');
+  if(a&&a.dataset.act==='add')return openForm();
+  const sc=e.target.closest('.card.saga');if(sc)return openSaga(sc.dataset.saga);
+  const c=e.target.closest('.card');if(!c)return;
+  const it=items.find(x=>x.id===c.dataset.id);if(!it)return;
+  if(a&&a.dataset.act==='inc'){
+    const n=Object.assign({},it);n.prog=(+n.prog||0)+(n.type==='juego'?5:1);
+    if(n.type==='juego')n.prog=Math.min(100,n.prog);
+    if(n.status==='pend')n.status='curso';
+    if((n.type==='juego'&&n.prog>=100)||(+n.total&&n.prog>=+n.total)){n.prog=n.type==='juego'?100:+n.total;n.status='comp';toast(`¡«${n.title}» completado!`)}
+    put(n);return;
+  }
+  openForm(it);
+});
+$('grid').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.classList.contains('card'))return;
+  if(e.target.dataset.saga)return openSaga(e.target.dataset.saga);
+  const it=items.find(x=>x.id===e.target.dataset.id);if(it)openForm(it);
+});
+render();
+}
+</script>
+</body>
+</html>
