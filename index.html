@@ -334,8 +334,10 @@ function reqChip(it){
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const pct=it=>it.type==='juego'?Math.min(100,+it.prog||0):(+it.total?Math.min(100,(+it.prog||0)/+it.total*100):(it.status==='comp'?100:0));
 const okImg=u=>typeof u==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u)||/^covers\/(s\/)?[a-z0-9]+\.jpg$/.test(u));
+/* portadas de temporadas del catálogo de sagas (covers/s/<saga><n>.jpg) */
 let SLOTC=new Set();
-const slotCov=()=>'';
+fetch('slotcovers.json').then(r=>r.ok?r.json():[]).then(a=>{if(Array.isArray(a)){SLOTC=new Set(a.filter(x=>/^[a-z0-9]+$/.test(x)));render()}}).catch(()=>{});
+const slotCov=(k,i)=>SLOTC.has(k+(i+1))?`covers/s/${k}${i+1}.jpg`:'';
 const grad=t=>{const h=hue(t||'x');return `linear-gradient(160deg,hsl(${h} 72% 56%),hsl(${(h+45)%360} 60% 26%))`};
 function coverHtml(url,title){
   if(okImg(url))return `<div class="cov" style="background-image:url('${url}')">`;
