@@ -232,7 +232,7 @@ body:not(.owner) .card:not(.saga):hover{transform:none;box-shadow:5px 5px 0 var(
     </div>
     <label class="f">Notas<textarea id="f-notes" rows="3" maxlength="2000"></textarea></label>
     <div class="prev"><div id="f-prev"></div>
-      <label class="f" style="flex:1">Portada (imagen opcional)<input id="f-cover" type="file" accept="image/*"></label>
+      <div style="flex:1;display:grid;gap:6px"><label class="f">Portada (imagen opcional)<input id="f-cover" type="file" accept="image/*"></label><label class="f">o pega el enlace de una imagen<input id="f-url" type="url" inputmode="url" placeholder="https://..." autocomplete="off"></label></div>
     </div>
     <label class="chk"><input id="f-fav" type="checkbox">Favorito</label>
     <label class="chk"><input id="f-adult" type="checkbox">Solo para mí (los espectadores no la ven)</label>
@@ -767,7 +767,7 @@ function openForm(it,pre){
   $('f-req').value=it&&+it.req?String(it.req):'0';
   $('f-saga').value=m?m.name:(pre&&pre.saga)||'';$('f-ord').value=it&&+it.ord?it.ord:'';
   $('f-genres').value=it?it.genres||'':'';$('f-where').value=it?it.where||'':'';$('f-notes').value=it?it.notes||'':'';
-  $('f-fav').checked=!!(it&&it.fav);$('f-adult').checked=!!(it&&it.adult);$('f-cover').value='';
+  $('f-fav').checked=!!(it&&it.fav);$('f-adult').checked=!!(it&&it.adult);$('f-cover').value='';$('f-url').value='';
   $('b-del').style.display=it?'':'none';
   const pp=it?priceOf(it):null;$('f-price').hidden=!pp;
   if(pp)$('f-price').textContent=`Precio en Steam (${CCN[REG]}): ${pp.free?'Gratis':pp.f}${+pp.d?` · ${+pp.d}% de descuento, antes ${pp.o||''}`:''} · consultado el ${fmtDate(PR.date)}`;
@@ -775,8 +775,7 @@ function openForm(it,pre){
   syncType();showPrev();dlg.showModal();
 }
 for(const r of document.querySelectorAll('input[name=type]'))r.addEventListener('change',syncType);
-$('f-cover').addEventListener('change',e=>{
-  const f=e.target.files[0];if(!f)return;
+function setCoverFrom(f){
   const img=new Image(),u=URL.createObjectURL(f);
   img.onload=()=>{const w=240,h=360,c=document.createElement('canvas');c.width=w;c.height=h;
     const s=Math.max(w/img.width,h/img.height),x=c.getContext('2d');
@@ -784,6 +783,17 @@ $('f-cover').addEventListener('change',e=>{
     coverData=c.toDataURL('image/jpeg',.78);URL.revokeObjectURL(u);showPrev()};
   img.onerror=()=>toast('Esa imagen no se pudo abrir.');
   img.src=u;
+}
+$('f-cover').addEventListener('change',e=>{const f=e.target.files[0];if(f)setCoverFrom(f)});
+$('f-url').addEventListener('change',async e=>{
+  const v=e.target.value.trim();if(!v)return;
+  if(!/^https:\/\//i.test(v)){toast('El enlace debe empezar por https://');return}
+  try{
+    const r=await fetch(v,{referrerPolicy:'no-referrer',credentials:'omit'});
+    if(!r.ok)throw 0;const b=await r.blob();
+    if(!/^image\//.test(b.type))throw 0;
+    setCoverFrom(b);e.target.value='';
+  }catch(_){toast('Esa web no deja descargar la imagen. Guárdala en el móvil y súbela desde Portada.')}
 });
 $('frm').addEventListener('submit',e=>{
   e.preventDefault();
