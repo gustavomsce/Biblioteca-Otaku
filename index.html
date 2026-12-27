@@ -132,7 +132,6 @@ footer{border-top:3px solid var(--ink);padding-block:20px;font-size:14px;color:v
 body:not(.owner) :is(#add,.inc,.ea,#s-add,#s-all,#tundo,#imp){display:none!important}
 body:not(.owner) .card:not(.saga){cursor:default}
 body:not(.owner) .card:not(.saga):hover{transform:none;box-shadow:5px 5px 0 var(--ink)}
-#f-auto,#f-automsg{display:none!important}
 @media(max-width:700px){.tools{position:static}}
 </style>
 </head>
@@ -844,27 +843,47 @@ async function enrich(id){
   if(!n.saga&&!n.nosaga&&!match(n)&&typeof r.saga==='string'&&r.saga.trim()){const c=catBy.get(norm(r.saga));if(c){n.saga=c.n;const o=parseInt(r.entrega)||0;if(o>0)n.ord=o}}
   if(JSON.stringify(n)!==JSON.stringify(it)){put(n);toast(`Datos completados para «${n.title}»: ${n.genres||'sin géneros'}.`)}
 }
+const GES={'Action':'Acción','Adventure':'Aventura','Comedy':'Comedia','Drama':'Drama','Fantasy':'Fantasía','Horror':'Terror','Mahou Shoujo':'Mahō shōjo','Mecha':'Mecha','Music':'Música','Mystery':'Misterio','Psychological':'Psicológico','Romance':'Romance','Sci-Fi':'Ciencia ficción','Slice of Life':'Slice of life','Sports':'Deportes','Supernatural':'Sobrenatural','Thriller':'Suspenso','Ecchi':'Ecchi'};
+const jget=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw 0;return r.json()};
+async function coverFromUrl(u){const r=await fetch(u,{referrerPolicy:'no-referrer',credentials:'omit'});if(!r.ok)throw 0;const b=await r.blob();if(!/^image\//.test(b.type))throw 0;setCoverFrom(b)}
+async function autoAnime(t){
+  const q='query($s:String){Media(search:$s,type:ANIME,sort:SEARCH_MATCH){title{romaji} episodes genres isAdult studios(isMain:true){nodes{name}} coverImage{large}}}';
+  const m=(await jget('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:{s:t}})})).data.Media;
+  if(!m)return null;
+  return{titulo:m.title.romaji,ep:m.episodios||m.episodes||0,gen:m.genres.map(g=>GES[g]||g).slice(0,4).join(', '),where:(m.studios.nodes[0]||{}).name||'',cover:m.isAdult?'':m.coverImage.large,adult:m.isAdult}
+}
+async function autoGame(t){
+  const W='https://en.wikipedia.org/w/api.php?format=json&origin=*&';
+  const sr=await jget(W+'action=query&list=search&srlimit=1&srsearch='+encodeURIComponent(t+' video game'));
+  const p=sr.query.search[0];if(!p)return null;
+  const wt=(await jget(W+'action=parse&prop=wikitext&section=0&page='+encodeURIComponent(p.title))).parse.wikitext['*'];
+  const fld=n=>{const m=wt.match(new RegExp('\\|\\s*'+n+'\\s*=\\s*((?:[^\\n]|\\n(?!\\s*\\|))*)','i'));return m?m[1]:''};
+  const labs=v=>[...v.matchAll(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g)].map(x=>x[1].replace(/ games?$/i,'').trim()).filter(Boolean);
+  const plat=v=>{const t=v.match(/\{\{[^|}]*\|([^}]*)\}\}/);return (t?t[1].split('|').map(x=>x.trim()).filter(x=>x&&!/=/.test(x)):labs(v))};
+  const img=(await jget(W+'action=query&prop=pageimages&piprop=original&titles='+encodeURIComponent(p.title))).query.pages;
+  const pg=Object.values(img)[0];
+  return{titulo:'',ep:0,gen:labs(fld('genre')).slice(0,3).join(', '),where:plat(fld('platforms?')).slice(0,4).join(', '),cover:(pg.original||{}).source||''}
+}
 $('f-auto').onclick=async()=>{
   const title=$('f-title').value.trim(),msg=$('f-automsg');
   if(!title){msg.textContent='Primero escribe el título.';$('f-title').focus();return}
   if(autoBusy)return;
-  if(!(await getSample())){msg.textContent='El autocompletado solo funciona con la página abierta en Claude.';return}
   const ty=document.querySelector('input[name=type]:checked').value;
   autoBusy=true;$('f-auto').disabled=true;msg.textContent='Buscando datos…';
   try{
-    const r=await askInfo(title,ty);
-    if(r.conocido===false){msg.textContent='No reconozco ese título con seguridad; revisa cómo está escrito.';return}
-    const nt=T[r.tipo]?r.tipo:ty;document.querySelector(`input[name=type][value=${nt}]`).checked=true;syncType();
-    if(typeof r.titulo==='string'&&r.titulo.trim()&&!editing)$('f-title').value=r.titulo.trim().slice(0,120);
-    const ep=parseInt(r.episodios)||0;if(nt!=='juego'&&ep>0)$('f-total').value=ep;
-    if(typeof r.generos==='string'&&r.generos.trim())$('f-genres').value=r.generos.trim().slice(0,120);
-    if(typeof r.plataformas==='string'&&r.plataformas.trim())$('f-where').value=r.plataformas.trim().slice(0,120);
-    if(typeof r.saga==='string'&&r.saga.trim()){const c=catBy.get(norm(r.saga));$('f-saga').value=c?c.n:r.saga.trim().slice(0,80);const o=parseInt(r.entrega)||0;if(o>0)$('f-ord').value=o}
-    const pp=priceOf({type:nt,title:$('f-title').value,id:editing&&editing.id});
-    msg.textContent='Listo: revisa los datos antes de guardar.'+(nt==='juego'&&!pp?' El precio de Steam y la portada los añado yo cuando me lo pidas.':'');
-  }catch(e){
-    msg.textContent=e&&e.code==='rate_limited'?'Demasiadas consultas seguidas; espera un momento.':e&&e.code==='not_granted'?'No se dio permiso para consultar a Claude.':'No pude obtener los datos esta vez.';
-  }finally{autoBusy=false;$('f-auto').disabled=false}
+    const r=ty==='juego'?await autoGame(title):await autoAnime(title);
+    if(!r){msg.textContent='No encuentro ese título; revisa cómo está escrito.';return}
+    if(r.titulo&&!editing)$('f-title').value=r.titulo.slice(0,120);
+    if(ty!=='juego'&&r.ep>0)$('f-total').value=r.ep;
+    if(r.gen)$('f-genres').value=r.gen.slice(0,120);
+    if(r.where)$('f-where').value=r.where.slice(0,120);
+    let nota='Listo: revisa los datos antes de guardar.';
+    if(r.cover){try{await coverFromUrl(r.cover)}catch(_){nota+=' No pude bajar la portada: súbela tú.'}}
+    else nota+=' Portada: súbela tú.';
+    if(ty==='juego')nota+=' El precio no se rellena solo.';
+    msg.textContent=nota;
+  }catch(e){msg.textContent='No pude obtener los datos esta vez.'}
+  finally{autoBusy=false;$('f-auto').disabled=false}
 };
 $('b-del').onclick=()=>{if(!editing)return;const gone=editing;dlg.close();del(gone.id);toast(`«${gone.title}» eliminado.`,()=>put(gone))};
 
