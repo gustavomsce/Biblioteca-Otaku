@@ -854,8 +854,15 @@ async function autoAnime(t){
 }
 async function autoGame(t){
   const W='https://en.wikipedia.org/w/api.php?format=json&origin=*&';
-  const sr=await jget(W+'action=query&list=search&srlimit=1&srsearch='+encodeURIComponent(t+' video game'));
-  const p=sr.query.search[0];if(!p)return null;
+  const nz=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  let p=null;
+  for(const q of [t+' video game',t]){
+    const sr=await jget(W+'action=query&list=search&srlimit=6&srsearch='+encodeURIComponent(q));
+    const L=sr.query.search;
+    p=L.find(x=>nz(x.title).startsWith(nz(t))&&/video game|game/i.test(x.snippet+x.title))||L.find(x=>nz(x.title).startsWith(nz(t)))||null;
+    if(p)break;
+  }
+  if(!p)return null;
   const wt=(await jget(W+'action=parse&prop=wikitext&section=0&page='+encodeURIComponent(p.title))).parse.wikitext['*'];
   const fld=n=>{const m=wt.match(new RegExp('\\|\\s*'+n+'\\s*=\\s*((?:[^\\n]|\\n(?!\\s*\\|))*)','i'));return m?m[1]:''};
   const labs=v=>[...v.matchAll(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g)].map(x=>x[1].replace(/ games?$/i,'').trim()).filter(Boolean);
@@ -882,7 +889,7 @@ $('f-auto').onclick=async()=>{
     else nota+=' Portada: súbela tú.';
     if(ty==='juego')nota+=' El precio no se rellena solo.';
     msg.textContent=nota;
-  }catch(e){msg.textContent='No pude obtener los datos esta vez.'}
+  }catch(e){msg.textContent='No pude obtener los datos ('+(e&&e.message?e.message:'sin conexión con el servicio')+').'}
   finally{autoBusy=false;$('f-auto').disabled=false}
 };
 $('b-del').onclick=()=>{if(!editing)return;const gone=editing;dlg.close();del(gone.id);toast(`«${gone.title}» eliminado.`,()=>put(gone))};
